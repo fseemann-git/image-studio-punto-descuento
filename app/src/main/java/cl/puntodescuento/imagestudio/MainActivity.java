@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
     private static final int PICK_IMAGE = 41;
     private ImageView preview;
     private TextView status, modeInfo, brightnessLabel, contrastLabel, toleranceLabel;
-    private Bitmap original, working;
+    private Bitmap original, working, undoSnapshot;
     private String mode = "A · Restauración";
     private int brightness = 0, contrast = 100, tolerance = 35;
     private boolean pickingBackground = false;
@@ -107,6 +107,15 @@ public class MainActivity extends Activity {
             }
         });
         page.addView(pickBg);
+        Button undo = button("DESHACER ÚLTIMO BORRADO");
+        undo.setOnClickListener(v -> {
+            if (undoSnapshot != null) {
+                working = undoSnapshot.copy(Bitmap.Config.ARGB_8888, true);
+                refreshPreview();
+                status.setText("Último borrado deshecho.");
+            } else status.setText("Todavía no hay un borrado para deshacer.");
+        });
+        page.addView(undo);
 
         toleranceLabel = section("Tolerancia del color: 35");
         page.addView(toleranceLabel);
@@ -160,6 +169,7 @@ public class MainActivity extends Activity {
         reset.setOnClickListener(v -> {
             if (original != null) {
                 working = original.copy(Bitmap.Config.ARGB_8888, true);
+                undoSnapshot = null;
                 brightness = 0; contrast = 100;
                 brightnessBar.setProgress(50); contrastBar.setProgress(100);
                 refreshPreview();
@@ -238,6 +248,7 @@ public class MainActivity extends Activity {
 
     private void removeConnectedBackground(int sx, int sy) {
         int w = working.getWidth(), h = working.getHeight();
+        undoSnapshot = working.copy(Bitmap.Config.ARGB_8888, true);
         int[] pixels = new int[w * h];
         working.getPixels(pixels, 0, w, 0, 0, w, h);
         int seed = pixels[sy * w + sx];
@@ -321,6 +332,7 @@ public class MainActivity extends Activity {
                 if (input != null) input.close();
                 if (original == null) throw new Exception("Formato no compatible");
                 working = original.copy(Bitmap.Config.ARGB_8888, true);
+                undoSnapshot = null;
                 brightness = 0; contrast = 100; pickingBackground = false;
                 refreshPreview();
                 status.setText("Imagen cargada. Para quitar el fondo, toca su color en la vista previa.");
